@@ -1,0 +1,48 @@
+EXP:
+  EXP_ID: "vla0_gemma4_mm_vision_lora_model14_one_epoch_low_lr_libero"
+  MODEL: "gemma"
+  LR_SCHED: "none"
+  AMP: True
+  OPTIMIZER: "adamw"
+
+TRAIN:
+  # Resume from model_14.pth, whose checkpoint epoch is 14. num_epochs=16
+  # trains exactly epoch 15, then saves model_15.pth and model_final.pth.
+  # VLA0's config LR is 5e-6, so this raw LR is 1/32 of VLA0. With 8 GPUs,
+  # the optimizer LR is 1.25e-6.
+  lr: 1.5625e-7
+  # Keep already-learned language LoRA nearly fixed, while letting the newly
+  # added multimodal/vision adapters learn at a practical rate. With 8 GPUs,
+  # this is optimizer LR 1e-5 for vision/mm LoRA parameter groups.
+  mm_vision_lr: 1.25e-6
+  grad_accum_steps: 2
+  num_epochs: 16
+  # Matches the Google Gemma QLoRA guide and QLoRA paper default; useful here
+  # because model_14 is a sharp best checkpoint and later continuation regressed.
+  clip_grad_norm: 0.3
+  l2: 1e-10
+
+EXP_EXTRA:
+  save_ckp: 1
+
+DATALOADER:
+  batch_size: 4
+  num_workers: 4
+  ROBOVERSE:
+    cfg_path: libs/RoboVerse/roboverse/configs/img_libero_aug.yaml
+    cfg_opts: IMAGE.crop_img:0.875:IMAGE.img_size:224:IMAGE.cam_list:('3p1','3p2')
+
+MODEL:
+  GEMMA:
+    gemma_model_id: google/gemma-4-E2B-it
+    add_vision_id: False
+    use_lora: True
+    use_qlora: False
+    use_flash_attention_2: False
+    lora_config: mm_vision
+    lora_rank: 32
+    rgb_img_size: 224,224
+    original_action_dim: 7
+    action_mask_aug_per: 0.1
+    num_cam: 2
+    tiled_rgb_imgs: True

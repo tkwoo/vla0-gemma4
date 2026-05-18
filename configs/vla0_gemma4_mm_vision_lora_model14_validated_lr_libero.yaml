@@ -1,0 +1,48 @@
+EXP:
+  EXP_ID: "vla0_gemma4_mm_vision_lora_model14_validated_lr_libero"
+  MODEL: "gemma"
+  LR_SCHED: "none"
+  AMP: True
+  OPTIMIZER: "adamw"
+
+TRAIN:
+  # Resume from model_14.pth, whose checkpoint epoch is 14. num_epochs=16
+  # trains exactly epoch 15, then saves model_15.pth and model_final.pth.
+  #
+  # This restores the LR scale that produced model_14:
+  # get_optimizer multiplies this raw config LR by the 8 DDP ranks, so the
+  # optimizer LR is 2.5e-6 for all trainable LoRA parameters.
+  lr: 3.125e-7
+  # Keep a single validated LR across language, multimodal bridge, and vision
+  # LoRA. The previous param-group branch used mm_vision optimizer LR 1e-5 and
+  # regressed from model_14 66% to model_15 46%.
+  mm_vision_lr: 0.0
+  grad_accum_steps: 2
+  num_epochs: 16
+  clip_grad_norm: 0.3
+  l2: 1e-10
+
+EXP_EXTRA:
+  save_ckp: 1
+
+DATALOADER:
+  batch_size: 4
+  num_workers: 4
+  ROBOVERSE:
+    cfg_path: libs/RoboVerse/roboverse/configs/img_libero_aug.yaml
+    cfg_opts: IMAGE.crop_img:0.875:IMAGE.img_size:224:IMAGE.cam_list:('3p1','3p2')
+
+MODEL:
+  GEMMA:
+    gemma_model_id: google/gemma-4-E2B-it
+    add_vision_id: False
+    use_lora: True
+    use_qlora: False
+    use_flash_attention_2: False
+    lora_config: mm_vision
+    lora_rank: 32
+    rgb_img_size: 224,224
+    original_action_dim: 7
+    action_mask_aug_per: 0.1
+    num_cam: 2
+    tiled_rgb_imgs: True

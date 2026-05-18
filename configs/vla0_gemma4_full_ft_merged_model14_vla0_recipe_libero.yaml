@@ -1,0 +1,52 @@
+EXP:
+  EXP_ID: "vla0_gemma4_full_ft_merged_model14_vla0_recipe_libero"
+  MODEL: "gemma"
+  LR_SCHED: "none"
+  AMP: True
+  OPTIMIZER: "adamw"
+
+TRAIN:
+  # vla0 reproduction recipe (matches configs/vla0.yaml in NVLabs vla0).
+  # get_optimizer multiplies by num_gpus, so on 8 ranks the effective
+  # optimizer LR is 4e-5 (= vla0). The prior gemma4 LoRA runs used
+  # 1/16 to 1/32 of this LR scale and never closed the spatial gap.
+  lr: 5e-6
+  num_epochs: 16
+  clip_grad_norm: 0.0
+  l2: 1e-10
+  grad_accum_steps: 2
+
+EXP_EXTRA:
+  save_ckp: 1
+  save_last_ckpt: True
+
+DATALOADER:
+  # batch_size 4 with grad_accum 2 = effective batch 8 = vla0 same.
+  # batch 8 risks OOM with full FT + bf16 activations on Gemma E2B
+  # without grad checkpointing; this keeps memory headroom while
+  # preserving the vla0 effective batch.
+  batch_size: 4
+  num_workers: 4
+  # H15 turns the multi-task oversample OFF to match the vla0 baseline
+  # (which used no oversample). The oversample direction was rejected
+  # in H7/H10/H9.
+  task_oversample_names: ""
+  task_oversample_repeat: 1
+  ROBOVERSE:
+    cfg_path: libs/RoboVerse/roboverse/configs/img_libero_aug.yaml
+    cfg_opts: IMAGE.crop_img:0.875:IMAGE.img_size:224:IMAGE.cam_list:('3p1','3p2')
+
+MODEL:
+  GEMMA:
+    gemma_model_id: google/gemma-4-E2B-it
+    add_vision_id: False
+    use_lora: False
+    use_qlora: False
+    use_flash_attention_2: False
+    rgb_img_size: 224,224
+    original_action_dim: 7
+    # vla0.yaml uses 0.4; the gemma4 LoRA runs used 0.1 and lost data
+    # variety. H15 restores the vla0 setting.
+    action_mask_aug_per: 0.4
+    num_cam: 2
+    tiled_rgb_imgs: True

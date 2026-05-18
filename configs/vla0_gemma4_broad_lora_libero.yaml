@@ -1,0 +1,39 @@
+EXP:
+  EXP_ID: "vla0_gemma4_broad_lora_libero"
+  MODEL: "gemma"
+  LR_SCHED: "none"
+  AMP: True
+  OPTIMIZER: "adamw"
+
+TRAIN:
+  # get_optimizer multiplies this by the number of GPUs. With 8 GPUs this
+  # gives an effective LR of 1e-4, matching the successful short probe.
+  lr: 1.25e-5
+  num_epochs: 24
+  clip_grad_norm: 0.0
+  l2: 1e-10
+
+EXP_EXTRA:
+  save_ckp: 2
+
+DATALOADER:
+  batch_size: 8
+  num_workers: 4
+  ROBOVERSE:
+    cfg_path: libs/RoboVerse/roboverse/configs/img_libero_aug.yaml
+    cfg_opts: IMAGE.crop_img:0.875:IMAGE.img_size:224:IMAGE.cam_list:('3p1','3p2')
+
+MODEL:
+  GEMMA:
+    gemma_model_id: google/gemma-4-E2B-it
+    add_vision_id: False
+    use_lora: True
+    use_qlora: False
+    use_flash_attention_2: False
+    lora_config: broad
+    lora_rank: 32
+    rgb_img_size: 224,224
+    original_action_dim: 7
+    action_mask_aug_per: 0.1
+    num_cam: 2
+    tiled_rgb_imgs: True

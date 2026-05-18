@@ -1,0 +1,47 @@
+EXP:
+  EXP_ID: "vla0_gemma4_mm_vision_lora_from_model10_libero"
+  MODEL: "gemma"
+  LR_SCHED: "none"
+  AMP: True
+  OPTIMIZER: "adamw"
+
+TRAIN:
+  # get_optimizer multiplies this by the number of GPUs. VLA0's base config uses
+  # 5e-6, so this is 1/32 of the VLA0 config LR. With 8 GPUs the optimizer LR is
+  # 1.25e-6. The initial model_10 -> model_12 run used 6.25e-7 here, and
+  # model_12 -> model_16 used 3.125e-7 before this lower-LR refinement.
+  lr: 1.5625e-7
+  # Keep the original global batch size after reducing per-rank batch to avoid
+  # mm/vision-LoRA OOM at batch_size=8.
+  grad_accum_steps: 2
+  # model_10 has checkpoint epoch=10. The first launched run was started with
+  # num_epochs=13 and will write model_12. Subsequent watcher-managed resumes
+  # use this higher cap and stop every 2 epochs for spatial eval.
+  num_epochs: 25
+  clip_grad_norm: 0.0
+  l2: 1e-10
+
+EXP_EXTRA:
+  save_ckp: 2
+
+DATALOADER:
+  batch_size: 4
+  num_workers: 4
+  ROBOVERSE:
+    cfg_path: libs/RoboVerse/roboverse/configs/img_libero_aug.yaml
+    cfg_opts: IMAGE.crop_img:0.875:IMAGE.img_size:224:IMAGE.cam_list:('3p1','3p2')
+
+MODEL:
+  GEMMA:
+    gemma_model_id: google/gemma-4-E2B-it
+    add_vision_id: False
+    use_lora: True
+    use_qlora: False
+    use_flash_attention_2: False
+    lora_config: mm_vision
+    lora_rank: 32
+    rgb_img_size: 224,224
+    original_action_dim: 7
+    action_mask_aug_per: 0.1
+    num_cam: 2
+    tiled_rgb_imgs: True

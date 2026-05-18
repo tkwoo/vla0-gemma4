@@ -1,0 +1,49 @@
+EXP:
+  EXP_ID: "vla0_gemma4_mm_vision_lora_model14_multi_oversample_libero"
+  MODEL: "gemma"
+  LR_SCHED: "none"
+  AMP: True
+  OPTIMIZER: "adamw"
+
+TRAIN:
+  # Branch from model_14 (mm/vision LoRA best). LR 3.125e-7 raw × 8 ranks
+  # = optimizer LR 2.5e-6, the rate that produced model_14 itself.
+  lr: 3.125e-7
+  mm_vision_lr: 0.0
+  grad_accum_steps: 2
+  num_epochs: 16
+  clip_grad_norm: 0.3
+  l2: 1e-10
+
+EXP_EXTRA:
+  save_ckp: 1
+
+DATALOADER:
+  batch_size: 4
+  num_workers: 4
+  # Multi-task oversample for the four weakest tasks observed in the
+  # 4-suite eval of model_14:
+  # - libero_spatial: between_plate_and_ramekin = 0/4
+  # - libero_object:  alphabet_soup = 0/3, cream_cheese = 0/3
+  # - libero_object:  salad_dressing = 1/3 (partial weak signal)
+  # Comma-separated list is consumed by rv_train/train.py:_task_oversample_names.
+  task_oversample_names: "pick up the black bowl between the plate and the ramekin and place it on the plate, pick up the alphabet soup and place it in the basket, pick up the cream cheese and place it in the basket, pick up the salad dressing and place it in the basket"
+  task_oversample_repeat: 4
+  ROBOVERSE:
+    cfg_path: libs/RoboVerse/roboverse/configs/img_libero_aug.yaml
+    cfg_opts: IMAGE.crop_img:0.875:IMAGE.img_size:224:IMAGE.cam_list:('3p1','3p2')
+
+MODEL:
+  GEMMA:
+    gemma_model_id: google/gemma-4-E2B-it
+    add_vision_id: False
+    use_lora: True
+    use_qlora: False
+    use_flash_attention_2: False
+    lora_config: mm_vision
+    lora_rank: 32
+    rgb_img_size: 224,224
+    original_action_dim: 7
+    action_mask_aug_per: 0.1
+    num_cam: 2
+    tiled_rgb_imgs: True

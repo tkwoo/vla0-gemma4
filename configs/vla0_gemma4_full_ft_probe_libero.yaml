@@ -1,0 +1,37 @@
+EXP:
+  EXP_ID: "vla0_gemma4_full_ft_probe_libero"
+  MODEL: "gemma"
+  LR_SCHED: "none"
+  AMP: True
+  # 8-bit AdamW keeps full-parameter fine-tuning memory bounded for probes.
+  OPTIMIZER: "adamw_bnb_fp8"
+
+TRAIN:
+  lr: 5e-6
+  num_epochs: 1
+  clip_grad_norm: 1.0
+  l2: 1e-10
+
+EXP_EXTRA:
+  save_ckp: 0
+  save_last_ckpt: False
+
+DATALOADER:
+  batch_size: 1
+  num_workers: 2
+  ROBOVERSE:
+    cfg_path: libs/RoboVerse/roboverse/configs/img_libero_aug.yaml
+    cfg_opts: IMAGE.crop_img:0.875:IMAGE.img_size:224:IMAGE.cam_list:('3p1','3p2')
+
+MODEL:
+  GEMMA:
+    gemma_model_id: google/gemma-4-E2B-it
+    add_vision_id: False
+    use_lora: False
+    use_qlora: False
+    use_flash_attention_2: False
+    rgb_img_size: 224,224
+    original_action_dim: 7
+    action_mask_aug_per: 0.1
+    num_cam: 2
+    tiled_rgb_imgs: True
