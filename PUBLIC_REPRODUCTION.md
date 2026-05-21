@@ -11,8 +11,11 @@ reproduce the reported LIBERO evaluation workflow.
 Key result summary:
 
 - See `research/RESULTS.md`.
-- Current headline in that file: H25 `model_21.pth`, AH=2, ENS=4, V=1,
-  `188/200 = 94.0%` across the LIBERO 4-suite evaluation.
+- Current headline in that file: H29 `model_26.pth`, AH=2, ENS=4, V=1,
+  `190/200 = 95.0%` across the LIBERO 4-suite evaluation (50ep, shards 4-13).
+  Cross-validation on shards 0-3 (80ep): `74/80 = 92.5%`.
+- H29 m26 was produced by resuming the previous production top (H25 m21, `94.0%`)
+  with `TRAIN.lr=2e-6` (0.4× of m21's lr) for 5 additional epochs.
 
 ## Storage
 
@@ -74,7 +77,7 @@ folder, and `dataset_stats.pkl`, as described in `research/RESULTS.md`.
 Example for one suite:
 
 ```bash
-MODEL_PATH=/path/to/model_21.pth \
+MODEL_PATH=/path/to/model_26.pth \
 SUITE_NAME=libero_spatial \
 TASK_LIMIT=5 TASK_ID_COUNT=50 SHARD_START=4 SHARD_COUNT=10 \
 MAX_PARALLEL=6 NUM_GPUS=2 GPU_IDS=0,1 GPU_WORKERS=6 \

@@ -11,29 +11,35 @@ asset은 포함하지 않았습니다.
 
 ## 핵심 결과
 
-최고 성능 체크포인트:
+최고 성능 체크포인트 (production winner):
 
 ```text
-H25 model_21
+H29 model_26
 Backbone: google/gemma-4-E2B-it
 Evaluation: LIBERO 4-suite, suite당 50 episode, 총 200 episode
 Setting: action_horizon=2, ensemble_prediction=4, generate_action_steps=8
-Score: 188/200 = 94.0%
+Score: 190/200 = 95.0%
+다른 episode pool (shards 0-3, 80 ep) cross-validation: 74/80 = 92.5%
 ```
 
 | Model | Params | Spatial | Object | Goal | Long10 | Avg |
 |---|--:|--:|--:|--:|--:|--:|
-| VLA0-Gemma4 H25 m21 | 2B | 96.0 | 98.0 | 92.0 | 90.0 | 94.0 |
+| **VLA0-Gemma4 H29 m26** | **2B** | **98.0** | **100.0** | **90.0** | **92.0** | **95.0** |
+| VLA0-Gemma4 H25 m21 (이전 best) | 2B | 96.0 | 98.0 | 92.0 | 90.0 | 94.0 |
 | VLA-0, Qwen2.5-VL full FT | 3B | 97.8 | 97.0 | 96.2 | 87.6 | 94.7 |
 | VLA-0-Smol | 0.5B | 92.2 | 97.2 | 95.6 | 91.2 | 94.1 |
 | OpenVLA-OFT | 7B | 95.2 | 94.3 | 91.7 | 86.5 | 91.9 |
 
 요약:
 
-- 2B Gemma-4 백본으로 3B Qwen2.5-VL 기반 VLA-0 대비 평균 `-0.7pp`까지 접근했습니다.
-- `libero_object`는 VLA-0보다 `+1.0pp` 높습니다.
-- `libero_10`은 VLA-0보다 `+2.4pp` 높습니다.
+- 2B Gemma-4 백본으로 3B Qwen2.5-VL 기반 VLA-0를 평균 `+0.3pp` 초과했습니다.
+- `libero_object`는 50-episode suite에서 `100.0%`를 기록했습니다.
+- `libero_10`은 VLA-0보다 `+4.4pp` (`92.0` vs `87.6`) 높습니다.
+- 다른 episode pool에서 cross-validation `92.5%` (74/80, `spatial`은 `20/20` perfect).
 - 별도 action head 없이 action을 텍스트 토큰으로 출력합니다.
+
+H25 m21 (`94.0%`)은 H29의 직전 단계입니다. H29는 m21에서 더 작은 learning rate
+(`2e-6`, 기존의 0.4×)으로 5 epoch 추가 fine-tuning해 얻었습니다.
 
 자세한 수치와 재현 명령은 [`research/RESULTS.md`](research/RESULTS.md)에 있습니다.
 
@@ -108,21 +114,21 @@ export VLA0_ENV_FILE=/path/to/vla0-storage.env
 
 자세한 환경 변수는 [`PUBLIC_REPRODUCTION.md`](PUBLIC_REPRODUCTION.md)를 보세요.
 
-## H25 m21 평가 재현
+## H29 m26 평가 재현
 
 체크포인트를 `${VLA0_OUTPUTS_DIR}` 아래에 둡니다. 체크포인트 디렉토리에는 다음이
 같이 있어야 합니다.
 
 ```text
-model_21.pth
-model_21/              HF-format model folder와 processor 파일
+model_26.pth
+model_26/              HF-format model folder와 processor 파일
 dataset_stats.pkl
 ```
 
 suite 하나를 평가하는 예:
 
 ```bash
-MODEL_PATH=/path/to/model_21.pth \
+MODEL_PATH=/path/to/model_26.pth \
 SUITE_NAME=libero_spatial \
 TASK_LIMIT=5 TASK_ID_COUNT=50 SHARD_START=4 SHARD_COUNT=10 \
 MAX_PARALLEL=6 NUM_GPUS=2 GPU_IDS=0,1 GPU_WORKERS=6 \

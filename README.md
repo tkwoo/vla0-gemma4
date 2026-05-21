@@ -12,29 +12,34 @@ Korean README: [`README_ko.md`](README_ko.md)
 
 ## Result At A Glance
 
-Best reported checkpoint:
+Best reported checkpoint (production winner):
 
 ```text
-H25 model_21
+H29 model_26
 Backbone: google/gemma-4-E2B-it
 Evaluation: LIBERO 4-suite, 50 episodes per suite, 200 total episodes
 Setting: action_horizon=2, ensemble_prediction=4, generate_action_steps=8
-Score: 188/200 = 94.0%
+Score: 190/200 = 95.0%
+Cross-validation on a different episode pool (shards 0-3, 80 ep): 74/80 = 92.5%
 ```
 
 | Model | Params | Spatial | Object | Goal | Long10 | Avg |
 |---|--:|--:|--:|--:|--:|--:|
-| VLA0-Gemma4 H25 m21 | 2B | 96.0 | 98.0 | 92.0 | 90.0 | 94.0 |
+| **VLA0-Gemma4 H29 m26** | **2B** | **98.0** | **100.0** | **90.0** | **92.0** | **95.0** |
+| VLA0-Gemma4 H25 m21 (predecessor) | 2B | 96.0 | 98.0 | 92.0 | 90.0 | 94.0 |
 | VLA-0, Qwen2.5-VL full FT | 3B | 97.8 | 97.0 | 96.2 | 87.6 | 94.7 |
 | VLA-0-Smol | 0.5B | 92.2 | 97.2 | 95.6 | 91.2 | 94.1 |
 | OpenVLA-OFT | 7B | 95.2 | 94.3 | 91.7 | 86.5 | 91.9 |
 
 Highlights:
 
-- Matches VLA-0 within `0.7pp` average while using a smaller 2B backbone.
-- Exceeds VLA-0 on `libero_object` by `+1.0pp`.
-- Exceeds VLA-0 on `libero_10` by `+2.4pp`.
+- Beats the 3B Qwen2.5-VL VLA-0 baseline by `+0.3pp` average using a smaller 2B Gemma backbone.
+- `libero_object` reaches a perfect `100.0%` on the 50-episode suite.
+- `libero_10` is `+4.4pp` over VLA-0 (`92.0` vs `87.6`).
+- Cross-validated on a different episode pool: `92.5%` (74/80, `spatial` perfect `20/20`).
 - Uses text actions, not a custom action head.
+
+The previous internal best (H25 m21, `94.0%`) is kept in the table as a reference; H29 was produced by resuming m21 with a softer learning rate (`2e-6`, 0.4× the original) for 5 additional epochs.
 
 Full numbers and reproduction settings are in
 [`research/RESULTS.md`](research/RESULTS.md).
@@ -112,21 +117,21 @@ export VLA0_ENV_FILE=/path/to/vla0-storage.env
 See [`PUBLIC_REPRODUCTION.md`](PUBLIC_REPRODUCTION.md) for the full storage
 variable list.
 
-## Reproduce H25 m21 Evaluation
+## Reproduce H29 m26 Evaluation
 
 Place the checkpoint under `${VLA0_OUTPUTS_DIR}`. The checkpoint directory should
 include:
 
 ```text
-model_21.pth
-model_21/              HF-format model folder with processor files
+model_26.pth
+model_26/              HF-format model folder with processor files
 dataset_stats.pkl
 ```
 
 Run one suite:
 
 ```bash
-MODEL_PATH=/path/to/model_21.pth \
+MODEL_PATH=/path/to/model_26.pth \
 SUITE_NAME=libero_spatial \
 TASK_LIMIT=5 TASK_ID_COUNT=50 SHARD_START=4 SHARD_COUNT=10 \
 MAX_PARALLEL=6 NUM_GPUS=2 GPU_IDS=0,1 GPU_WORKERS=6 \
